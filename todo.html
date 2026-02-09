@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简待办</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #c7e9d4;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+        }
+
+        .date-filter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .date-filter label {
+            font-size: 14px;
+            color: #06b6d4;
+            font-weight: 500;
+        }
+
+        #dateFilter {
+            padding: 8px 12px;
+            border: 1px solid #06b6d4;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #dateFilter:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .clear-date {
+            background: none;
+            border: none;
+            color: #06b6d4;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 4px 8px;
+            font-weight: 500;
+        }
+
+        .clear-date:hover {
+            color: #667eea;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        #taskInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        #taskInput:focus {
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+        }
+
+        #addBtn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #06b6d4 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        #addBtn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #06b6d4;
+        }
+
+        .task-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-text {
+            font-size: 15px;
+            color: #1f2937;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+
+        .task-text:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(6, 182, 212, 0.08) 100%);
+            border-radius: 6px;
+            padding: 2px 8px;
+            margin: -2px -8px;
+        }
+
+        .task-text.editing {
+            display: none;
+        }
+
+        .task-item.completed .task-text {
+            color: #9ca3af;
+            text-decoration: line-through;
+        }
+
+        /* 编辑模式时不显示删除线 */
+        .task-item.completed.editing-mode .task-text {
+            color: #1f2937;
+            text-decoration: none;
+        }
+
+        .task-time {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .edit-input {
+            flex: 1;
+            padding: 8px 10px;
+            border: 1px solid #06b6d4;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .edit-input:focus {
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+        }
+
+        .delete-btn, .edit-btn {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 4px 8px;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+
+        .delete-btn:hover {
+            color: #ef4444;
+        }
+
+        .edit-btn:hover {
+            color: #06b6d4;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #9ca3af;
+            padding: 40px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>极简待办</h1>
+        <div class="date-filter">
+            <label for="dateFilter">筛选日期：</label>
+            <input type="date" id="dateFilter">
+            <button class="clear-date" id="clearDate">清除</button>
+        </div>
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="添加新任务..." maxlength="100">
+            <button id="addBtn">添加</button>
+        </div>
+        <ul class="task-list" id="taskList"></ul>
+    </div>
+
+    <script>
+        // 当前选择的日期筛选器（空字符串表示显示全部）
+        let currentDateFilter = '';
+
+        // 格式化时间
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${month}-${day} ${hours}:${minutes}`;
+        }
+
+        // 格式化日期为 YYYY-MM-DD
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 从 localStorage 获取任务
+        function getTasks() {
+            const tasks = localStorage.getItem('todo-tasks');
+            return tasks ? JSON.parse(tasks) : [];
+        }
+
+        // 保存任务到 localStorage
+        function saveTasks(tasks) {
+            localStorage.setItem('todo-tasks', JSON.stringify(tasks));
+        }
+
+        // 根据日期筛选任务
+        function getFilteredTasks() {
+            const tasks = getTasks();
+            if (!currentDateFilter) return tasks;
+            return tasks.filter(task => formatDate(task.updatedAt) === currentDateFilter);
+        }
+
+        // 渲染任务列表
+        function renderTasks() {
+            const tasks = getFilteredTasks();
+            const taskList = document.getElementById('taskList');
+
+            if (tasks.length === 0) {
+                const allTasks = getTasks();
+                if (allTasks.length === 0) {
+                    taskList.innerHTML = '<li class="empty-state">暂无任务，添加一个吧~</li>';
+                } else {
+                    taskList.innerHTML = '<li class="empty-state">该日期下没有任务</li>';
+                }
+                return;
+            }
+
+            taskList.innerHTML = tasks.map((task, displayIndex) => `
+                <li class="task-item ${task.completed ? 'completed' : ''}" data-index="${displayIndex}">
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} data-index="${displayIndex}">
+                    <div class="task-content">
+                        <span class="task-text">${escapeHtml(task.text)}</span>
+                        <span class="task-time">${formatTime(task.updatedAt)}</span>
+                    </div>
+                    <input type="text" class="edit-input" style="display: none;" value="${escapeHtml(task.text)}">
+                    <button class="edit-btn" data-index="${displayIndex}">编辑</button>
+                    <button class="delete-btn" data-index="${displayIndex}">删除</button>
+                </li>
+            `).join('');
+
+            // 绑定事件
+            taskList.querySelectorAll('.task-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', toggleTask);
+            });
+
+            taskList.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', deleteTask);
+            });
+
+            taskList.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', startEdit);
+            });
+
+            taskList.querySelectorAll('.edit-input').forEach(input => {
+                input.addEventListener('blur', saveEdit);
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') saveEdit(e);
+                });
+            });
+
+            // 点击任务文本也可以开始编辑
+            taskList.querySelectorAll('.task-text').forEach(span => {
+                span.addEventListener('click', (e) => {
+                    const index = e.target.closest('.task-item').dataset.index;
+                    startEdit({ target: { dataset: { index } } });
+                });
+            });
+        }
+
+        // 转义 HTML 防止 XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 添加任务
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            // 计算任务的更新时间
+            let updatedAt;
+            if (currentDateFilter) {
+                // 使用所选日期，保留当前时分秒
+                const now = new Date();
+                const [year, month, day] = currentDateFilter.split('-').map(Number);
+                updatedAt = new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds()).getTime();
+            } else {
+                // 没有选择日期，使用当前时间
+                updatedAt = Date.now();
+            }
+
+            const tasks = getTasks();
+            tasks.push({
+                text,
+                completed: false,
+                updatedAt
+            });
+            saveTasks(tasks);
+            input.value = '';
+            renderTasks();
+        }
+
+        // 切换任务完成状态
+        function toggleTask(e) {
+            const displayIndex = e.target.dataset.index;
+            const filteredTasks = getFilteredTasks();
+            const task = filteredTasks[displayIndex];
+
+            // 在原始任务列表中找到并更新
+            const allTasks = getTasks();
+            const originalIndex = allTasks.findIndex(t => t.updatedAt === task.updatedAt);
+            allTasks[originalIndex].completed = e.target.checked;
+            // 保持原日期，只更新时分秒
+            const originalDate = new Date(task.updatedAt);
+            const now = new Date();
+            const newUpdatedAt = new Date(
+                originalDate.getFullYear(),
+                originalDate.getMonth(),
+                originalDate.getDate(),
+                now.getHours(),
+                now.getMinutes(),
+                now.getSeconds()
+            ).getTime();
+            allTasks[originalIndex].updatedAt = newUpdatedAt;
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        // 删除任务
+        function deleteTask(e) {
+            const displayIndex = e.target.dataset.index;
+            const filteredTasks = getFilteredTasks();
+            const task = filteredTasks[displayIndex];
+
+            // 在原始任务列表中找到并删除
+            const allTasks = getTasks();
+            const originalIndex = allTasks.findIndex(t => t.updatedAt === task.updatedAt);
+            allTasks.splice(originalIndex, 1);
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        // 开始编辑任务
+        function startEdit(e) {
+            const displayIndex = e.target.dataset.index;
+            const item = document.querySelector(`.task-item[data-index="${displayIndex}"]`);
+            const textSpan = item.querySelector('.task-text');
+            const editInput = item.querySelector('.edit-input');
+            const editBtn = item.querySelector('.edit-btn');
+
+            // 添加编辑模式类（移除删除线）
+            item.classList.add('editing-mode');
+
+            textSpan.style.display = 'none';
+            item.querySelector('.task-time').style.display = 'none';
+            editInput.style.display = 'block';
+            editBtn.style.display = 'none';
+            editInput.focus();
+            editInput.dataset.index = displayIndex;
+        }
+
+        // 保存编辑
+        function saveEdit(e) {
+            const displayIndex = e.target.dataset.index;
+            const filteredTasks = getFilteredTasks();
+            const task = filteredTasks[displayIndex];
+            const newText = e.target.value.trim();
+
+            if (!newText) {
+                renderTasks();
+                return;
+            }
+
+            // 在原始任务列表中找到并更新
+            const allTasks = getTasks();
+            const originalIndex = allTasks.findIndex(t => t.updatedAt === task.updatedAt);
+            allTasks[originalIndex].text = newText;
+            // 保持原日期，只更新时分秒
+            const originalDate = new Date(task.updatedAt);
+            const now = new Date();
+            const newUpdatedAt = new Date(
+                originalDate.getFullYear(),
+                originalDate.getMonth(),
+                originalDate.getDate(),
+                now.getHours(),
+                now.getMinutes(),
+                now.getSeconds()
+            ).getTime();
+            allTasks[originalIndex].updatedAt = newUpdatedAt;
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        // 日期筛选器事件
+        document.getElementById('dateFilter').addEventListener('change', (e) => {
+            currentDateFilter = e.target.value;
+            localStorage.setItem('todo-date-filter', currentDateFilter);
+            renderTasks();
+        });
+
+        // 清除日期筛选
+        document.getElementById('clearDate').addEventListener('click', () => {
+            currentDateFilter = '';
+            document.getElementById('dateFilter').value = '';
+            localStorage.setItem('todo-date-filter', '');
+            renderTasks();
+        });
+
+        // 初始化
+        document.getElementById('addBtn').addEventListener('click', addTask);
+        document.getElementById('taskInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // 默认显示今天的日期
+        currentDateFilter = formatDate(Date.now());
+        // 将日期填入日期选择器
+        document.getElementById('dateFilter').value = currentDateFilter;
+
+        renderTasks();
+    </script>
+</body>
+</html>
